@@ -37,6 +37,43 @@ Tree | Component children (Composite) | BlElement children | BlElement children
 
 
 <hr>
+<h2>Stepping back: the two are not competing</h2>
+<p>Everything above judges Bloc and Toplo by one criterion, which is whether they
+convert. That is the right criterion for this project and the wrong one for
+judging the frameworks, so it is worth saying plainly what each is good at.</p>
+<p><strong>Bloc is better at exploration.</strong> The scene graph is retained, so elements
+persist as inspectable objects and hit testing, transforms and animation follow
+from that for free. Change a method and the running interface changes; there is
+no build step between an idea and seeing it. Toplo's skin state machine is more
+expressive than JUCE's two booleans, layouts are declarative and composable
+rather than an imperative <code>resized()</code>, and the whole stack is vector-first
+through Alexandrie and Cairo. For designing a widget, this is a better place to
+work than C++, which is precisely why JuBloc exists.</p>
+<p><strong>JUCE is better at shipping.</strong> Immediate-mode painting with no retained graph
+below the component boundary makes memory and timing predictable, which matters
+when the UI shares a process with a realtime audio thread inside a host that may
+be actively hostile. Passing state as values into a drawing call makes that
+drawing a pure function: testable, cacheable, and, as it turns out, emittable.
+One <code>resized()</code> hook is easier to debug than a layout engine. And twenty years
+of hardening against host quirks, DPI and plugin window behaviour is not
+something to reproduce lightly.</p>
+<p>Both have real flaws, and this page has already documented JUCE's: a
+LookAndFeel with over a hundred virtual methods, an enum that collapses four
+axes into thirteen values, and the C++ economics that make good decomposition
+expensive enough to skip. Bloc has its own. Raw Bloc has no appearance strategy
+at all, so without Toplo there is nowhere for a widget's look to live. And the
+retained graph quietly invites the exploded child tree, which is how a knob ends
+up as six nested elements whose drawing logic is spread across all of them.</p>
+<p><strong>The inversion worth noticing.</strong> For a code generator, Bloc's flexibility is a
+liability and JUCE's rigidity is an asset. Rigidity is what makes a thing
+emittable: a fixed set of drawing primitives, a fixed state model, one place
+where appearance is decided. The more expressive framework is the harder target.
+That is not a criticism of Bloc, it is a statement about what generation needs.</p>
+<p>So JuBloc is not picking a winner. It uses Bloc as the surface you work on and
+JUCE's structure as the shape the work takes, because those are the two things
+each is best at. The friction between them, retained versus immediate, is real
+and does not disappear. It is absorbed, deliberately, by one visitor class.</p>
+<hr>
 <h2>What we chose</h2>
 <p><strong>Take the idea, not the code.</strong> JuBloc widgets are plain <code>BlElement</code>
 subclasses. State is modelled explicitly and passed into look-and-feel drawing
