@@ -3,6 +3,41 @@
 <strong>Package:</strong> <code>JuBloc</code>
 <strong>Repo:</strong> <code>lucretiomsp/jiBloc</code></p>
 <hr>
+<h2>Objective: a plugin without leaving the image</h2>
+<p>The end goal is a three-step workflow that never leaves Pharo:</p>
+<ol>
+<li><strong>Write the DSP in Phausto.</strong> Faust code, live, in the image.</li>
+<li><strong>Build the interface in Bloc</strong>, from JuBloc widgets, previewed live against
+the running DSP.</li>
+<li><strong>Export a JUCE plugin project.</strong> A <code>PluginProcessor</code> wrapping the
+Faust-generated C++, a <code>PluginEditor</code> built from the JuBloc element tree, and
+a <code>LookAndFeel</code> subclass emitted from the JuBloc look-and-feel.</li>
+</ol>
+<h3>What is missing today</h3>
+<p><code>faust2juce</code> already produces a working plugin, and Faust's <code>UI</code> class hierarchy
+(<code>JuceUI</code>, <code>QTUI</code>, <code>GTKUI</code>, <code>APIUI</code>) already retargets one DSP description to
+several toolkits. But those backends generate the interface from the Faust UI
+declarations alone, so every plugin gets the same generic stack of sliders. To
+ship a designed interface you leave the image, open Projucer and write C++ by
+hand. From that point the Pharo prototype and the shipped plugin are two
+artifacts that drift apart, and only one of them is live.</p>
+<p>JuBloc closes that gap by making appearance part of the model. The interface
+designed and previewed in Pharo is the interface that ships, because both come
+from the same <code>drawLinearSlider</code>.</p>
+<h3>Division of labour</h3>
+<p>Phausto owns the DSP. JuBloc owns the interface. The joint between them is
+parameter binding, and it is not designed yet.</p>
+<p>A Faust declaration such as <code>hslider("cutoff", 1000, 20, 20000, 1)</code> carries a
+label, a default, a range and a step. A <code>JuSlider</code> needs exactly those four. In
+the emitted plugin the same binding has to become an
+<code>AudioProcessorValueTreeState</code> attachment. Designing that binding is what turns
+two working halves into one workflow, and it is the first task after the drawing
+model is proven.</p>
+<h3>Where this document stops</h3>
+<p>Everything below describes the drawing model, which is Phase 0 and partially
+built. Nothing about DSP integration, parameter binding, plugin scaffolding or
+the emitter itself exists yet.</p>
+<hr>
 <h2>What this is</h2>
 <p>JuBloc is a Pharo/Bloc widget library shaped after JUCE's component and
 LookAndFeel architecture. The goal is not a Bloc widget set that happens to look
@@ -101,11 +136,10 @@ IBM Systems Journal 45(3), 2006. Places this work as a visitor-based
 generator.</li>
 </ul>
 <h3>Position</h3>
-<p>Two related systems retarget one UI description to several backends: Faust's
-<code>UI</code> class hierarchy (<code>JuceUI</code>, <code>QTUI</code>, <code>GTKUI</code>, <code>APIUI</code>) and the MBUID
-literature above. Both model <em>structure</em> and delegate appearance to the target
-toolkit, whether through native widgets or CSS. That is exactly where
-Verhaeghe et al. report their failures: the pages that broke, broke visually.</p>
+<p>Faust's <code>UI</code> backends and the MBUID literature above share one property: both
+model <em>structure</em> and delegate appearance to the target toolkit, whether through
+native widgets or CSS. That is exactly where Verhaeghe et al. report their
+failures: the pages that broke, broke visually.</p>
 <p>JuBloc's difference is that appearance is part of the model. <code>drawLinearSlider</code>
 is authored once and consumed twice. No prior work found generates a
 <code>LookAndFeel</code> implementation rather than widget structure.</p>
